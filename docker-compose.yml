@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pdm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pdm_user
+      POSTGRES_PASSWORD: pdm_password
+      POSTGRES_DB: pdm_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    container_name: pdm-backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: "postgresql://pdm_user:pdm_password@postgres:5432/pdm_db?schema=public"
+      JWT_SECRET: "change-this-in-production-access-secret"
+      JWT_REFRESH_SECRET: "change-this-in-production-refresh-secret"
+      PORT: "4000"
+      NODE_ENV: "production"
+      FRONTEND_URL: "http://localhost:5173"
+
+volumes:
+  pgdata:

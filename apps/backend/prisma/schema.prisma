@@ -1,0 +1,192 @@
+// PDM System - Prisma Schema
+// Police Detail Management Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum OrgType {
+  Vendor
+  Utility
+}
+
+enum RoleType {
+  Vendor
+  Utility
+}
+
+enum SlipStatus {
+  Draft
+  Billable
+  NonBillable
+  Confirmed
+}
+
+enum InvoiceStatus {
+  NotReconciled
+  PartiallyReconciled
+  Reconciled
+  Paid
+}
+
+// ─── Organisation ────────────────────────────────────────────────────────────
+
+model Organisation {
+  id        String   @id @default(uuid())
+  name      String
+  type      OrgType
+  createdAt DateTime @default(now())
+
+  users    User[]
+  roles    Role[]
+  slips    PoliceSlip[] @relation("VendorCompanySlips")
+  invoices Invoice[]   @relation("ContractCompanyInvoices")
+
+  @@map("organisations")
+}
+
+// ─── Role ────────────────────────────────────────────────────────────────────
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String
+  appScope    String   @default("pdm")
+  type        RoleType
+  permissions String[]
+
+  organisationId String?
+  organisation   Organisation? @relation(fields: [organisationId], references: [id])
+
+  users User[]
+
+  @@map("roles")
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  phone          String   @default("")
+  passwordHash   String
+  isActive       Boolean  @default(true)
+  organisationId String
+  roleId         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+  role         Role         @relation(fields: [roleId], references: [id])
+
+  createdSlips    PoliceSlip[] @relation("CreatedByUser")
+  arboristSlips   PoliceSlip[] @relation("ArboristUser")
+  createdInvoices Invoice[]    @relation("InvoiceCreatedBy")
+  paidInvoices    Invoice[]    @relation("InvoicePaidBy")
+  auditLogs       AuditLog[]   @relation("AuditActor")
+
+  @@index([email])
+  @@index([organisationId])
+  @@map("users")
+}
+
+// ─── Police Slip ─────────────────────────────────────────────────────────────
+
+model PoliceSlip {
+  id               String     @id @default(uuid())
+  status           SlipStatus @default(Draft)
+  region           String
+  arboristDistrict String
+  arboristId       String?
+  workType         String
+  budgetCode       String
+  circuitId        String
+
+  vendorCompanyId  String
+  crewForeman      String
+  crewForemanPhone String
+
+  detailDate DateTime
+  detailType String   @default("Hourly")
+  timeFrom   String   // "HH:MM" format
+  timeTo     String   // "HH:MM" format
+  hoursWorked Decimal @db.Decimal(10, 2)
+
+  officerName       String
+  officerEmail      String
+  officerPhone      String
+  officerRank       String
+  cruiserNumber     String
+  billingDepartment String
+  hoursToBeBilled   Decimal @db.Decimal(10, 2)
+
+  officerSignatureUrl String?
+
+  invoiceId   String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendorCompany Organisation @relation("VendorCompanySlips", fields: [vendorCompanyId], references: [id])
+  arborist      User?        @relation("ArboristUser", fields: [arboristId], references: [id])
+  invoice       Invoice?     @relation(fields: [invoiceId], references: [id])
+  createdBy     User         @relation("CreatedByUser", fields: [createdById], references: [id])
+
+  @@index([status])
+  @@index([vendorCompanyId])
+  @@index([arboristId])
+  @@index([invoiceId])
+  @@map("police_slips")
+}
+
+// ─── Invoice ─────────────────────────────────────────────────────────────────
+
+model Invoice {
+  id                  String        @id @default(uuid())
+  status              InvoiceStatus @default(NotReconciled)
+  contractCompanyId   String
+  ngInvoiceNumber     String
+  vendorInvoiceNumber String?
+  totalHours          String        // "HH:MM" format
+  invoiceAmount       Decimal       @db.Decimal(12, 2)
+  invoiceDate         DateTime
+  createdById         String
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  paidAt              DateTime?
+  paidById            String?
+
+  contractCompany Organisation @relation("ContractCompanyInvoices", fields: [contractCompanyId], references: [id])
+  createdBy       User         @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  paidBy          User?        @relation("InvoicePaidBy", fields: [paidById], references: [id])
+
+  slips PoliceSlip[]
+
+  @@index([status])
+  @@index([contractCompanyId])
+  @@map("invoices")
+}
+
+// ─── Audit Log ───────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  entityType String   // "PoliceSlip" or "Invoice"
+  entityId   String
+  actorId    String
+  fromStatus String?
+  toStatus   String
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
