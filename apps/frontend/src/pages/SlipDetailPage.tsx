@@ -15,7 +15,7 @@ export const SlipDetailPage: React.FC = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const [confirmModal, setConfirmModal] = useState<{ open: boolean, type: 'Confirmed' | 'NonBillable' | null }>({
+  const [confirmModal, setConfirmModal] = useState<{ open: boolean, type: 'Confirmed' | 'NonBillable' | 'Billable' | null }>({
     open: false, type: null
   });
 

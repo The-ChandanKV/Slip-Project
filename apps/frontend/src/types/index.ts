@@ -172,6 +172,8 @@ export interface UserQueryParams {
   page?: number;
   perPage?: number;
   role?: string;
+  search?: string;
+  organisationId?: string;
 }
 
 export interface CreateSlipData {

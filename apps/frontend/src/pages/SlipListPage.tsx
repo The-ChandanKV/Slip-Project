@@ -66,20 +66,20 @@ export const SlipListPage: React.FC = () => {
     setPage(1);
   };
 
-  const columns = [
-    { header: 'Slip ID', accessor: 'id', render: (val: string) => <span className="font-mono text-sm">{val.split('-')[0]}</span> },
+  const columns: import('../components/ui/DataTable').Column<any>[] = [
+    { header: 'Slip ID', accessor: 'id', render: (val: unknown) => <span className="font-mono text-sm">{String(val).split('-')[0]}</span> },
     { header: 'Officer', accessor: 'officerName' },
     { header: 'Date', accessor: 'detailDate' },
     { header: 'Work Type', accessor: 'workType' },
     { header: 'Hrs Worked', accessor: 'hoursWorked' },
     { header: 'Hrs Billed', accessor: 'hoursToBeBilled' },
-    { header: 'Status', accessor: 'status', render: (val: string) => <Badge status={val} /> },
+    { header: 'Status', accessor: 'status', render: (val: unknown) => <Badge status={String(val)} /> },
     { header: 'Vendor', accessor: 'vendorCompany', render: (val: any) => val?.name || '-' },
     { header: 'Arborist', accessor: 'arborist', render: (val: any) => val?.name || '-' },
     { 
       header: 'Actions', 
       accessor: 'id', 
-      render: (id: string, row: any) => (
+      render: (id: unknown, row: any) => (
         <div className="flex space-x-2">
           <button onClick={() => navigate(`/slips/${id}`)} className="text-gray-500 hover:text-primary">
             <Eye size={18} />

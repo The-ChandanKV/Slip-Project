@@ -9,6 +9,8 @@ export const usersApi = {
     if (params.page) query.set('page', String(params.page));
     if (params.perPage) query.set('perPage', String(params.perPage));
     if (params.role) query.set('role', params.role);
+    if (params.search) query.set('search', params.search);
+    if (params.organisationId) query.set('organisationId', params.organisationId);
 
     const response = await client.get<ApiResponse<User[]>>(
       `/users?${query.toString()}`
